@@ -54,6 +54,6 @@ FROM
     events e
     JOIN sections s ON s.venue_id = e.venue_id
     JOIN seat_rows sr ON sr.section_id = s.id
-    JOIN seats st ON st.seat_row_id = s.id
+    JOIN seats st ON st.seat_row_id = sr.id
 WHERE
     e.name = 'Dhaka Winter Concert';
