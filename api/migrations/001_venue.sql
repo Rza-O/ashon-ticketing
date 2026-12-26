@@ -1,0 +1,11 @@
+CREATE TABLE venues (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name text NOT NULL
+);
+
+CREATE TABLE sections (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    venue_id BIGINT NOT NULL REFERENCES venues (id),
+    name text NOT NULL,
+    UNIQUE (venue_id, name)
+);
