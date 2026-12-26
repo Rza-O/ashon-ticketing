@@ -48,3 +48,53 @@ export async function getSeatsInRows(
 
   return result.rows;
 }
+
+export type NewHold = {
+  userId: string;
+  eventId: string;
+  seatIds: string[];
+  idempotencyKey: string;
+  createdAt: Date;
+  expiresAt: Date;
+};
+
+export async function saveHold(
+  client: PoolClient,
+  hold: NewHold,
+): Promise<string> {
+  const result = await client.query<{ id: string }>(
+    `
+        INSERT INTO holds(user_id, event_id, idempotency_key, created_at, expires_at)
+        VALUES ($1, $2, $3, $4, $5)
+        RETURNING id
+        `,
+    [
+      hold.userId,
+      hold.eventId,
+      hold.idempotencyKey,
+      hold.createdAt,
+      hold.expiresAt,
+    ],
+  );
+
+  const holdId = result.rows[0].id;
+
+  await client.query(
+    `
+    INSERT INTO hold_seats(hold_id, seat_id)
+    SELECT $1::bigint, unnest($2::bigint[])
+    `,
+    [holdId, hold.seatIds],
+  );
+
+  await client.query(
+    `
+    UPDATE event_seats
+    SET hold_id = $1
+    WHERE event_id = $2 AND seat_id = ANY($3)
+    `,
+    [holdId, hold.eventId, hold.seatIds],
+  );
+
+  return holdId;
+}
