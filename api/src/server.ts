@@ -1,7 +1,10 @@
 import express from "express";
 import { pool } from "./db.js";
+import { holdsRouter } from "./holds/holds.route.js";
 
 const app = express();
+app.use(express.json());
+app.use(holdsRouter);
 
 app.get("/health", (req, res) => {
   res.json({ ok: true });
