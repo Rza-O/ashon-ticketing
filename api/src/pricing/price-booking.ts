@@ -167,3 +167,35 @@ export function priceBooking(
     payable,
   };
 }
+
+function addUp(numbers: number[]): number {
+  let total = 0;
+
+  for (const number of numbers) {
+    total += number;
+  }
+  return total;
+}
+
+export function splitDiscount(prices: number[], discount: number): number[] {
+  if (discount === 0) return prices.map(() => 0);
+
+  const subtotal = addUp(prices);
+
+  const shares = prices.map((price) =>
+    Math.floor((discount * price) / subtotal),
+  );
+  const remainders = prices.map((price) => (discount * price) % subtotal);
+
+  let leftover = discount - addUp(shares);
+
+  while (leftover > 0) {
+    const winner = remainders.indexOf(Math.max(...remainders));
+
+    shares[winner] += 1;
+    remainders[winner] = -1;
+    leftover -= 1;
+  }
+
+  return shares;
+}

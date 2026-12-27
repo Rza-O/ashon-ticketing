@@ -8,7 +8,18 @@
 //   Payable      the total, rounded to whole taka
 
 import { expect, test } from "vitest";
-import { getGross, getEarlyBirdDiscount, getGroupDiscount, getCouponDiscount, chooseDiscount, getServiceFee, getVat, roundToWholeTaka, priceBooking } from "../price-booking.js";
+import {
+  getGross,
+  getEarlyBirdDiscount,
+  getGroupDiscount,
+  getCouponDiscount,
+  chooseDiscount,
+  getServiceFee,
+  getVat,
+  roundToWholeTaka,
+  priceBooking,
+  splitDiscount,
+} from "../price-booking.js";
 
 // Gross
 
@@ -65,7 +76,6 @@ test("three seats get no group discount", () => {
   expect(getGroupDiscount(3, 732600, group)).toBe(0);
 });
 
-
 // Coupon
 
 const stage15 = {
@@ -105,17 +115,26 @@ test("the coupon is over at exactly midnight", () => {
 
 // The TC-08 amounts.
 test("the coupon wins when it is bigger", () => {
-  expect(chooseDiscount(58608, 60000)).toEqual({ name: "COUPON", amount: 60000 });
+  expect(chooseDiscount(58608, 60000)).toEqual({
+    name: "COUPON",
+    amount: 60000,
+  });
 });
 
 // The TC-09 amounts: without early bird the subtotal is higher, so 8% beats the cap.
 test("the group discount wins when it is bigger", () => {
-  expect(chooseDiscount(66600, 60000)).toEqual({ name: "GROUP", amount: 66600 });
+  expect(chooseDiscount(66600, 60000)).toEqual({
+    name: "GROUP",
+    amount: 66600,
+  });
 });
 
 // The brief says that group wins when both are equal.
 test("the group discount wins a tie", () => {
-  expect(chooseDiscount(60000, 60000)).toEqual({ name: "GROUP", amount: 60000 });
+  expect(chooseDiscount(60000, 60000)).toEqual({
+    name: "GROUP",
+    amount: 60000,
+  });
 });
 
 test("no discount when both are zero", () => {
@@ -235,4 +254,15 @@ test("TC-11: four SILVER seats are too cheap for the coupon", () => {
     vat: 21161,
     payable: 444400,
   });
+});
+
+// Splitting the discount across the seats
+
+// Rounding down loses one poisha. C-1 and C-2 tie for it, so the earlier seat gets it.
+test("the discount is split by price, and no poisha is lost", () => {
+  const prices = [198000, 198000, 112200, 112200, 112200];
+
+  expect(splitDiscount(prices, 60000)).toEqual([
+    16217, 16216, 9189, 9189, 9189,
+  ]);
 });
