@@ -63,18 +63,7 @@ export function getEarlyBirdDiscount(
   earlyBird: EarlyBird,
   at: Date,
 ): number {
-  if (at >= earlyBird.endsAt) {
-    return 0;
-  }
-
-  let discount = 0;
-
-  for (const seat of seats) {
-    if (earlyBird.sections.includes(seat.section)) {
-      discount += Math.round((seat.pricePoisha * earlyBird.percent) / 100);
-    }
-  }
-  return discount;
+  return addUp(seats.map((seat) => getSeatEarlyBird(seat, earlyBird, at)));
 }
 
 export function getGroupDiscount(
@@ -198,4 +187,29 @@ export function splitDiscount(prices: number[], discount: number): number[] {
   }
 
   return shares;
+}
+
+function getSeatEarlyBird(
+  seat: SeatToPrice,
+  earlyBird: EarlyBird,
+  at: Date,
+): number {
+  if (at >= earlyBird.endsAt) return 0;
+  if (!earlyBird.sections.includes(seat.section)) return 0;
+
+  return Math.round((seat.pricePoisha * earlyBird.percent) / 100);
+}
+
+export function getNetPrices(
+  seats: SeatToPrice[],
+  earlyBird: EarlyBird,
+  discount: number,
+  at: Date,
+): number[] {
+  const prices = seats.map(
+    (seat) => seat.pricePoisha - getSeatEarlyBird(seat, earlyBird, at),
+  );
+  const shares = splitDiscount(prices, discount);
+
+  return prices.map((price, i) => price - shares[i]);
 }

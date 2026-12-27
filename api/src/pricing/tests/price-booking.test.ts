@@ -19,6 +19,7 @@ import {
   roundToWholeTaka,
   priceBooking,
   splitDiscount,
+  getNetPrices,
 } from "../price-booking.js";
 
 // Gross
@@ -265,4 +266,13 @@ test("the discount is split by price, and no poisha is lost", () => {
   expect(splitDiscount(prices, 60000)).toEqual([
     16217, 16216, 9189, 9189, 9189,
   ]);
+});
+
+// Karim's TC-08 booking. Together: 672,600, the subtotal minus the coupon.
+test("TC-12: the net price of each seat", () => {
+  const seats = [gold, gold, silver, silver, silver];
+
+  const netPrices = getNetPrices(seats, earlyBird, 60000, beforeNewYear);
+
+  expect(netPrices).toEqual([181783, 181784, 103011, 103011, 103011]);
 });
