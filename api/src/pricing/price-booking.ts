@@ -108,3 +108,15 @@ export function getServiceFee(
 
   return fee;
 }
+
+export function getVat(
+  afterDiscount: number,
+  serviceFee: number,
+  vatPercent: number,
+) {
+  return Math.round(((afterDiscount + serviceFee) * vatPercent) / 100);
+}
+
+export function roundToWholeTaka(poisha: number) {
+  return Math.round(poisha / 100) * 100;
+}

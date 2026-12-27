@@ -4,9 +4,11 @@
 //   Coupon       STAGE15: 15% off, with a cap, a minimum and an end date
 //   Choosing     only the bigger of group and coupon counts
 //   Service fee  2.5% after the discount, from 40 to 150 taka
+//   VAT          5% of the discounted amount plus the service fee
+//   Payable      the total, rounded to whole taka
 
 import { expect, test } from "vitest";
-import { getGross, getEarlyBirdDiscount, getGroupDiscount, getCouponDiscount, chooseDiscount, getServiceFee } from "../price-booking.js";
+import { getGross, getEarlyBirdDiscount, getGroupDiscount, getCouponDiscount, chooseDiscount, getServiceFee, getVat, roundToWholeTaka } from "../price-booking.js";
 
 // Gross
 
@@ -137,4 +139,29 @@ test("the service fee is 2.5%, rounded to a whole poisha", () => {
 // One SILVER seat: 2.5% would be 3,188, so the minimum applies.
 test("the service fee is never less than 40 taka", () => {
   expect(getServiceFee(127500, serviceFee)).toBe(4000);
+});
+
+// VAT
+
+// The TC-08 amounts.
+test("VAT is 5% of the discounted amount plus the service fee", () => {
+  expect(getVat(672600, 15000, 5)).toBe(34380);
+});
+
+// The TC-11 amounts: 5% is exactly 21,160.9, which rounds up.
+test("VAT is rounded to a whole poisha", () => {
+  expect(getVat(412896, 10322, 5)).toBe(21161);
+});
+
+// Payable
+
+// The TC-08 total: 7,219.80 taka becomes 7,220.
+test("the payable is rounded to whole taka", () => {
+  expect(roundToWholeTaka(721980)).toBe(722000);
+});
+
+// 50 poisha goes up, 49 goes down.
+test("exactly half a taka rounds up", () => {
+  expect(roundToWholeTaka(444350)).toBe(444400);
+  expect(roundToWholeTaka(444349)).toBe(444300);
 });
