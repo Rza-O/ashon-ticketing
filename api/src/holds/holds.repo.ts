@@ -98,3 +98,31 @@ export async function saveHold(
 
   return holdId;
 }
+
+export async function getSeatRowsIds(
+  client: PoolClient,
+  seatIds: string[],
+): Promise<string[]> {
+  const result = await client.query<{ seat_row_id: string }>(
+    "SELECT DISTINCT seat_row_id FROM seats WHERE id = ANY($1)",
+    [seatIds],
+  );
+
+  return result.rows.map((row) => row.seat_row_id);
+}
+
+export type EventLimits = {
+  hold_minutes: number;
+  max_seats_per_booking: number;
+};
+
+export async function getEventLimits(
+  client: PoolClient,
+  eventId: string,
+): Promise<EventLimits> {
+  const result = await client.query<EventLimits>(
+    "SELECT hold_minutes, max_seats_per_booking FROM events WHERE id = $1",
+    [eventId],
+  );
+  return result.rows[0];
+}
