@@ -8,6 +8,7 @@ import {
   getEarlyBird,
   getEventFees,
   getGroupOffer,
+  getPricingRules,
   getRefundTiers,
 } from "../pricing.repo.js";
 
@@ -80,4 +81,17 @@ test("the refund tiers come with the most hours first", async () => {
     { minHours: 72, percent: 90 },
     { minHours: 24, percent: 50 },
   ]);
+});
+
+test("all the pricing rules come together", async () => {
+  expect(await getPricingRules(client, eventId)).toEqual({
+    earlyBird: {
+      percent: 12,
+      sections: ["GOLD", "SILVER"],
+      endsAt: new Date("2027-01-01T00:00:00+06:00"),
+    },
+    group: { percent: 8, minSeats: 4 },
+    serviceFee: { percent: 2.5, min: 4000, max: 15000 },
+    vatPercent: 5,
+  });
 });

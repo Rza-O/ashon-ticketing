@@ -4,6 +4,7 @@ import type {
   GroupDiscount,
   Coupon,
   ServiceFee,
+  PricingRules,
 } from "./price-booking.js";
 import type { RefundTier } from "./refund.js";
 
@@ -120,4 +121,16 @@ export async function getRefundTiers(
     minHours: row.min_hours,
     percent: Number(row.percent),
   }));
+}
+
+
+export async function getPricingRules(
+  client: PoolClient,
+  eventId: string,
+): Promise<PricingRules> {
+  const earlyBird = await getEarlyBird(client, eventId);
+  const group = await getGroupOffer(client, eventId);
+  const { serviceFee, vatPercent } = await getEventFees(client, eventId);
+
+  return { earlyBird, group, serviceFee, vatPercent };
 }

@@ -33,8 +33,8 @@ export type ServiceFee = {
 };
 
 export type PricingRules = {
-  earlyBird: EarlyBird;
-  group: GroupDiscount;
+  earlyBird: EarlyBird | null;
+  group: GroupDiscount | null;
   serviceFee: ServiceFee;
   vatPercent: number;
 };
@@ -60,7 +60,7 @@ export function getGross(seats: SeatToPrice[]): number {
 
 export function getEarlyBirdDiscount(
   seats: SeatToPrice[],
-  earlyBird: EarlyBird,
+  earlyBird: EarlyBird | null,
   at: Date,
 ): number {
   return addUp(seats.map((seat) => getSeatEarlyBird(seat, earlyBird, at)));
@@ -69,8 +69,9 @@ export function getEarlyBirdDiscount(
 export function getGroupDiscount(
   seatCount: number,
   subtotal: number,
-  group: GroupDiscount,
+  group: GroupDiscount | null,
 ): number {
+  if (!group) return 0;
   if (seatCount < group.minSeats) return 0;
 
   return Math.round((subtotal * group.percent) / 100);
@@ -191,9 +192,10 @@ export function splitDiscount(prices: number[], discount: number): number[] {
 
 function getSeatEarlyBird(
   seat: SeatToPrice,
-  earlyBird: EarlyBird,
+  earlyBird: EarlyBird | null,
   at: Date,
 ): number {
+  if (!earlyBird) return 0;
   if (at >= earlyBird.endsAt) return 0;
   if (!earlyBird.sections.includes(seat.section)) return 0;
 
@@ -202,7 +204,7 @@ function getSeatEarlyBird(
 
 export function getNetPrices(
   seats: SeatToPrice[],
-  earlyBird: EarlyBird,
+  earlyBird: EarlyBird | null,
   discount: number,
   at: Date,
 ): number[] {

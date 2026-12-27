@@ -276,3 +276,14 @@ test("TC-12: the net price of each seat", () => {
 
   expect(netPrices).toEqual([181783, 181784, 103011, 103011, 103011]);
 });
+
+// Another venue may have no early bird and no group offer.
+test("an event without offers charges the full price", () => {
+  const noOffers = { ...rules, earlyBird: null, group: null };
+  const seats = [gold, gold, silver, silver, silver];
+
+  const price = priceBooking(seats, noOffers, null, beforeNewYear);
+
+  expect(price.subtotal).toBe(832500);
+  expect(price.discount).toEqual({ name: "NONE", amount: 0 });
+});
