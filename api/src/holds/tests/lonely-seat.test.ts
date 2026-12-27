@@ -3,6 +3,7 @@
 //   TC-02   a choice that leaves a seat alone is refused, a better one is allowed
 //   TC-03   every lonely seat is reported, not only the first
 //   TC-04   a seat that was already alone can be booked
+//   D2      one seat of a gap of two is allowed
 
 import { expect, test } from "vitest";
 import { findNewLonelySeats } from "../lonely-seat.js";
@@ -39,4 +40,21 @@ test("TC-04: F-2 is allowed because it was already alone", () => {
   const lonelySeats = findNewLonelySeats([2], takenSeats, rowLength);
 
   expect(lonelySeats).toEqual([]);
+});
+
+// D2: whichever seat is chosen, the other is left alone, so we allow it.
+test("D2: one seat of a gap of 2 is allowed", () => {
+  const takenSeats = new Set([1, 2, 5]);
+
+  const lonelySeats = findNewLonelySeats([3], takenSeats, rowLength);
+
+  expect(lonelySeats).toEqual([]);
+});
+
+test("D2: the middle seat of a gap of 3 is still refused", () => {
+  const takenSeats = new Set([1, 2, 6]);
+
+  const lonelySeats = findNewLonelySeats([4], takenSeats, rowLength);
+
+  expect(lonelySeats).toEqual([3, 5]);
 });
