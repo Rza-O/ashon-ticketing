@@ -19,6 +19,24 @@ export function isLonely(
   return isFree && leftBlocked && rightBlocked;
 }
 
+function getGapSize(
+  seat: number,
+  takenSeats: Set<number>,
+  rowLength: number,
+): number {
+  let first = seat;
+  while (!isBlocked(first - 1, takenSeats, rowLength)) {
+    first--;
+  }
+
+  let last = seat;
+  while (!isBlocked(last + 1, takenSeats, rowLength)) {
+    last++;
+  }
+
+  return last - first + 1;
+}
+
 export function findNewLonelySeats(
   selectedSeats: number[],
   takenSeats: Set<number>,
@@ -29,8 +47,9 @@ export function findNewLonelySeats(
   for (let seat = 1; seat <= rowLength; seat++) {
     const wasLonely = isLonely(seat, takenSeats, rowLength);
     const isLonelyNow = isLonely(seat, takenAfter, rowLength);
+    const wasGapOfTwo = getGapSize(seat, takenSeats, rowLength) === 2;
 
-    if (isLonelyNow && !wasLonely) {
+    if (isLonelyNow && !wasLonely && !wasGapOfTwo) {
       newLonelySeats.push(seat);
     }
   }
