@@ -4,12 +4,14 @@
 //   TC-05   50 customers want the same seats, one wins
 //   TC-06   two holds in one row never leave a seat alone
 //   TC-07   the same seats in opposite order never deadlock
+//   TC-14   an expired hold frees its seats without a worker
 
-import { afterAll, beforeEach, expect, test } from "vitest";
+import { afterAll, beforeEach, expect, test, afterEach } from "vitest";
 import { pool } from "../../db.js";
 import { createHold, HoldRefusedError } from "../holds.service.js";
+import { setNow } from "../../clock.js";
 
-// Setup 
+// Setup
 
 // Seats point to holds, so the pointers are cleared before the holds are deleted.
 async function clearHolds(): Promise<void> {
@@ -21,6 +23,11 @@ async function clearHolds(): Promise<void> {
 beforeEach(async () => {
   await clearHolds();
   await pool.query("DELETE FROM users WHERE role = 'customer'");
+});
+
+// Back to the real time, so one test cannot change the clock for the next.
+afterEach(() => {
+  setNow(null);
 });
 
 afterAll(async () => {
@@ -189,4 +196,48 @@ test("TC-07: the same seats in opposite order never deadlock", async () => {
   const c3 = await getSeatId("C", 3);
 
   await expectOneWinner([c1, c2, c3], [c3, c2, c1]);
+});
+
+// Expired holds
+
+// There is no worker here at all: the seats are free because the time has passed.
+test("TC-14: after 8 minutes the seats are free again, with no worker", async () => {
+  const eventId = await getEventId();
+  const rahimId = await createCustomer("rahim@example.com");
+  const karimId = await createCustomer("karim@example.com");
+  const seatIds = [await getSeatId("E", 4), await getSeatId("E", 5)];
+
+  setNow(new Date("2026-12-31T20:00:00+06:00"));
+  await createHold({
+    userId: rahimId,
+    eventId,
+    seatIds,
+    idempotencyKey: "rahim-1",
+  });
+
+  // One second before the hold ends, the seats are still Rahim's.
+  setNow(new Date("2026-12-31T20:07:59+06:00"));
+  await expect(
+    createHold({
+      userId: karimId,
+      eventId,
+      seatIds,
+      idempotencyKey: "karim-1",
+    }),
+  ).rejects.toThrow(HoldRefusedError);
+
+  // Exactly 8 minutes later they are free.
+  setNow(new Date("2026-12-31T20:08:00+06:00"));
+  const holdId = await createHold({
+    userId: karimId,
+    eventId,
+    seatIds,
+    idempotencyKey: "karim-2",
+  });
+
+  const result = await pool.query(
+    "SELECT hold_id FROM event_seats WHERE seat_id = ANY($1)",
+    [seatIds],
+  );
+  expect(result.rows).toEqual([{ hold_id: holdId }, { hold_id: holdId }]);
 });

@@ -1,3 +1,4 @@
+import { getNow } from "../clock.js";
 import { pool } from "../db.js";
 
 import {
@@ -54,7 +55,7 @@ export async function createHold(input: CreateHoldInput) {
     }
 
     // Read the time and the seats after the lock, because we may have waited for it.
-    const now = new Date();
+    const now = getNow();
     const seats = await getSeatsInRows(client, input.eventId, seatRowsIds, now);
 
     const chosenSeats = seats.filter((seat) => input.seatIds.includes(seat.id));
