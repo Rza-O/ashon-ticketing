@@ -1,5 +1,13 @@
+//   Gross        the seat prices added up
+//   Early bird   12% off GOLD and SILVER before 1 January
+//   Group        8% off the subtotal for 4 or more seats
+//   Coupon       STAGE15: 15% off, with a cap, a minimum and an end date
+//   Choosing     only the bigger of group and coupon counts
+
 import { expect, test } from "vitest";
-import { getGross, getEarlyBirdDiscount, getGroupDiscount } from "../price-booking.js";
+import { getGross, getEarlyBirdDiscount, getGroupDiscount, getCouponDiscount, chooseDiscount } from "../price-booking.js";
+
+// Gross
 
 test("two GOLD seats cost 4,500 taka", () => {
   const seats = [
@@ -9,6 +17,8 @@ test("two GOLD seats cost 4,500 taka", () => {
 
   expect(getGross(seats)).toBe(450000);
 });
+
+// Early bird
 
 const earlyBird = {
   percent: 12,
@@ -21,20 +31,25 @@ const rahimSeats = [
   { section: "GOLD", pricePoisha: 225000 },
 ];
 
+// 12% of 225,000 is 27,000 for each of the two seats.
 test("early bird takes 12% off one second before it ends", () => {
   const at = new Date("2026-12-31T23:59:59+06:00");
 
   expect(getEarlyBirdDiscount(rahimSeats, earlyBird, at)).toBe(54000);
 });
 
+// The offer is for holds made before midnight, so midnight itself is too late.
 test("early bird is over at exactly midnight", () => {
   const at = new Date("2027-01-01T00:00:00+06:00");
 
   expect(getEarlyBirdDiscount(rahimSeats, earlyBird, at)).toBe(0);
 });
 
+// Group discount
+
 const group = { percent: 8, minSeats: 4 };
 
+// Subtotal of 2 GOLD and 3 SILVER seats: 832,500 gross - 99,900 early bird = 732,600.
 test("Karim's five seats get 8% off the subtotal", () => {
   expect(getGroupDiscount(5, 732600, group)).toBe(58608);
 });
@@ -45,4 +60,61 @@ test("four seats are enough for the group discount", () => {
 
 test("three seats get no group discount", () => {
   expect(getGroupDiscount(3, 732600, group)).toBe(0);
+});
+
+
+// Coupon
+
+const stage15 = {
+  percent: 15,
+  maxDiscount: 60000,
+  minSubtotal: 500000,
+  endsAt: new Date("2027-01-10T00:00:00+06:00"),
+};
+
+const beforeCouponEnds = new Date("2027-01-09T23:59:59+06:00");
+
+// 15% would be 109,890, so the cap applies.
+test("the coupon never gives more than 600 taka", () => {
+  expect(getCouponDiscount(732600, stage15, beforeCouponEnds)).toBe(60000);
+});
+
+// STAGE15 always reaches its cap, so only a bigger cap can show that the 15% is right.
+test("the coupon gives the full 15% when the cap is higher", () => {
+  const bigCap = { ...stage15, maxDiscount: 200000 };
+
+  expect(getCouponDiscount(732600, bigCap, beforeCouponEnds)).toBe(109890);
+});
+
+test("a subtotal of exactly 5,000 taka can use the coupon", () => {
+  expect(getCouponDiscount(500000, stage15, beforeCouponEnds)).toBe(60000);
+});
+
+test("one poisha less than 5,000 taka cannot use the coupon", () => {
+  expect(getCouponDiscount(499999, stage15, beforeCouponEnds)).toBe(0);
+});
+
+test("the coupon is over at exactly midnight", () => {
+  expect(getCouponDiscount(732600, stage15, stage15.endsAt)).toBe(0);
+});
+
+// Choosing the bigger discount
+
+// The TC-08 amounts.
+test("the coupon wins when it is bigger", () => {
+  expect(chooseDiscount(58608, 60000)).toEqual({ name: "COUPON", amount: 60000 });
+});
+
+// The TC-09 amounts: without early bird the subtotal is higher, so 8% beats the cap.
+test("the group discount wins when it is bigger", () => {
+  expect(chooseDiscount(66600, 60000)).toEqual({ name: "GROUP", amount: 66600 });
+});
+
+// The brief says that group wins when both are equal.
+test("the group discount wins a tie", () => {
+  expect(chooseDiscount(60000, 60000)).toEqual({ name: "GROUP", amount: 60000 });
+});
+
+test("no discount when both are zero", () => {
+  expect(chooseDiscount(0, 0)).toEqual({ name: "NONE", amount: 0 });
 });

@@ -14,6 +14,18 @@ export type GroupDiscount = {
   minSeats: number;
 };
 
+export type Coupon = {
+  percent: number;
+  maxDiscount: number;
+  minSubtotal: number;
+  endsAt: Date;
+};
+
+export type BookingDiscount = {
+  name: "GROUP" | "COUPON" | "NONE";
+  amount: number;
+};
+
 export function getGross(seats: SeatToPrice[]): number {
   let gross = 0;
 
@@ -50,4 +62,30 @@ export function getGroupDiscount(
   if (seatCount < group.minSeats) return 0;
 
   return Math.round((subtotal * group.percent) / 100);
+}
+
+export function getCouponDiscount(
+  subtotal: number,
+  coupon: Coupon,
+  at: Date,
+): number {
+  if (at >= coupon.endsAt) return 0;
+  if (subtotal < coupon.minSubtotal) return 0;
+
+  const discount = Math.round((subtotal * coupon.percent) / 100);
+
+  return Math.min(discount, coupon.maxDiscount);
+}
+
+export function chooseDiscount(
+  groupDiscount: number,
+  couponDiscount: number,
+): BookingDiscount {
+  if (groupDiscount === 0 && couponDiscount === 0)
+    return { name: "NONE", amount: 0 };
+
+  if (couponDiscount > groupDiscount)
+    return { name: "COUPON", amount: couponDiscount };
+
+  return { name: "GROUP", amount: groupDiscount };
 }
