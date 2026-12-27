@@ -32,6 +32,23 @@ export type ServiceFee = {
   max: number;
 };
 
+export type PricingRules = {
+  earlyBird: EarlyBird;
+  group: GroupDiscount;
+  serviceFee: ServiceFee;
+  vatPercent: number;
+};
+
+export type BookingPrice = {
+  gross: number;
+  earlyBirdDiscount: number;
+  subtotal: number;
+  discount: BookingDiscount;
+  serviceFee: number;
+  vat: number;
+  payable: number;
+};
+
 export function getGross(seats: SeatToPrice[]): number {
   let gross = 0;
 
@@ -119,4 +136,34 @@ export function getVat(
 
 export function roundToWholeTaka(poisha: number) {
   return Math.round(poisha / 100) * 100;
+}
+
+export function priceBooking(
+  seats: SeatToPrice[],
+  rules: PricingRules,
+  coupon: Coupon | null,
+  at: Date,
+): BookingPrice {
+  const gross = getGross(seats);
+  const earlyBirdDiscount = getEarlyBirdDiscount(seats, rules.earlyBird, at);
+  const subtotal = gross - earlyBirdDiscount;
+
+  const groupDiscount = getGroupDiscount(seats.length, subtotal, rules.group);
+  const couponDiscount = coupon ? getCouponDiscount(subtotal, coupon, at) : 0;
+  const discount = chooseDiscount(groupDiscount, couponDiscount);
+  const afterDiscount = subtotal - discount.amount;
+
+  const serviceFee = getServiceFee(afterDiscount, rules.serviceFee);
+  const vat = getVat(afterDiscount, serviceFee, rules.vatPercent);
+  const payable = roundToWholeTaka(afterDiscount + serviceFee + vat);
+
+  return {
+    gross,
+    earlyBirdDiscount,
+    subtotal,
+    discount,
+    serviceFee,
+    vat,
+    payable,
+  };
 }

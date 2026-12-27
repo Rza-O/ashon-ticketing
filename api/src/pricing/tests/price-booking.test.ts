@@ -8,7 +8,7 @@
 //   Payable      the total, rounded to whole taka
 
 import { expect, test } from "vitest";
-import { getGross, getEarlyBirdDiscount, getGroupDiscount, getCouponDiscount, chooseDiscount, getServiceFee, getVat, roundToWholeTaka } from "../price-booking.js";
+import { getGross, getEarlyBirdDiscount, getGroupDiscount, getCouponDiscount, chooseDiscount, getServiceFee, getVat, roundToWholeTaka, priceBooking } from "../price-booking.js";
 
 // Gross
 
@@ -164,4 +164,75 @@ test("the payable is rounded to whole taka", () => {
 test("exactly half a taka rounds up", () => {
   expect(roundToWholeTaka(444350)).toBe(444400);
   expect(roundToWholeTaka(444349)).toBe(444300);
+});
+
+// The whole price, with the brief's own numbers
+
+const rules = { earlyBird, group, serviceFee, vatPercent: 5 };
+
+const vip = { section: "VIP", pricePoisha: 350000 };
+const gold = { section: "GOLD", pricePoisha: 225000 };
+const silver = { section: "SILVER", pricePoisha: 127500 };
+
+const beforeNewYear = new Date("2026-12-31T23:59:59+06:00");
+const newYear = new Date("2027-01-01T00:00:00+06:00");
+
+// Karim's five seats, one second before early bird ends.
+test("TC-08: the coupon beats the group discount", () => {
+  const seats = [gold, gold, silver, silver, silver];
+
+  expect(priceBooking(seats, rules, stage15, beforeNewYear)).toEqual({
+    gross: 832500,
+    earlyBirdDiscount: 99900,
+    subtotal: 732600,
+    discount: { name: "COUPON", amount: 60000 },
+    serviceFee: 15000,
+    vat: 34380,
+    payable: 722000,
+  });
+});
+
+// The same seats one second later.
+test("TC-09: without early bird the group discount wins", () => {
+  const seats = [gold, gold, silver, silver, silver];
+
+  expect(priceBooking(seats, rules, stage15, newYear)).toEqual({
+    gross: 832500,
+    earlyBirdDiscount: 0,
+    subtotal: 832500,
+    discount: { name: "GROUP", amount: 66600 },
+    serviceFee: 15000,
+    vat: 39045,
+    payable: 819900,
+  });
+});
+
+// The total is 20,443.50 taka, exactly half, so it rounds up.
+test("TC-10: six VIP seats", () => {
+  const seats = [vip, vip, vip, vip, vip, vip];
+
+  expect(priceBooking(seats, rules, stage15, newYear)).toEqual({
+    gross: 2100000,
+    earlyBirdDiscount: 0,
+    subtotal: 2100000,
+    discount: { name: "GROUP", amount: 168000 },
+    serviceFee: 15000,
+    vat: 97350,
+    payable: 2044400,
+  });
+});
+
+// The subtotal is under 5,000 taka, so the coupon gives nothing.
+test("TC-11: four SILVER seats are too cheap for the coupon", () => {
+  const seats = [silver, silver, silver, silver];
+
+  expect(priceBooking(seats, rules, stage15, beforeNewYear)).toEqual({
+    gross: 510000,
+    earlyBirdDiscount: 61200,
+    subtotal: 448800,
+    discount: { name: "GROUP", amount: 35904 },
+    serviceFee: 10322,
+    vat: 21161,
+    payable: 444400,
+  });
 });
