@@ -51,6 +51,15 @@ export async function createHold(input: CreateHoldInput) {
 
     // Collect every problem, so the customer sees them all at once.
     const violations: Violation[] = [];
+    const limits = await getEventLimits(client, input.eventId);
+
+    if (input.seatIds.length > limits.max_seats_per_booking) {
+      violations.push({
+        rule: "TOO_MANY_SEATS",
+        seatIds: input.seatIds,
+        message: `You can hold at most ${limits.max_seats_per_booking} seats`,
+      });
+    }
 
     if (takenSeats.length > 0) {
       violations.push({
@@ -88,8 +97,6 @@ export async function createHold(input: CreateHoldInput) {
     if (violations.length > 0) {
       throw new HoldRefusedError(violations);
     }
-
-    const limits = await getEventLimits(client, input.eventId);
 
     const holdMilliseconds = limits.hold_minutes * 60 * 1000;
     const expiresAt = new Date(now.getTime() + holdMilliseconds);
