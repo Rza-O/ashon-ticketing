@@ -126,3 +126,15 @@ export async function getEventLimits(
   );
   return result.rows[0];
 }
+
+export async function findHoldByKey(
+  client: PoolClient,
+  userId: string,
+  idempotencyKey: string,
+): Promise<string | undefined> {
+  const result = await client.query<{ id: string }>(
+    "SELECT id FROM holds WHERE user_id = $1 AND idempotency_key = $2",
+    [userId, idempotencyKey],
+  );
+  return result.rows[0]?.id;
+}

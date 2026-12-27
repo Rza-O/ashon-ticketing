@@ -6,6 +6,7 @@ import {
   getSeatsInRows,
   getEventLimits,
   saveHold,
+  findHoldByKey,
 } from "./holds.repo.js";
 import { findNewLonelySeats } from "./lonely-seat.js";
 
@@ -40,6 +41,17 @@ export async function createHold(input: CreateHoldInput) {
 
     // Lock whole rows, not only the chosen seats: the lonely seat check reads the neighbours too.
     await lockSeatRows(client, input.eventId, seatRowsIds);
+
+    const existingHoldId = await findHoldByKey(
+      client,
+      input.userId,
+      input.idempotencyKey,
+    );
+
+    if (existingHoldId) {
+      await client.query("COMMIT");
+      return existingHoldId;
+    }
 
     // Read the time and the seats after the lock, because we may have waited for it.
     const now = new Date();
