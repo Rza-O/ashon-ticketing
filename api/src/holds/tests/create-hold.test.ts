@@ -10,7 +10,11 @@
 
 import { afterAll, beforeEach, expect, test, afterEach } from "vitest";
 import { pool } from "../../db.js";
-import { createHold, HoldRefusedError } from "../holds.service.js";
+import {
+  createHold,
+  EventNotFoundError,
+  HoldRefusedError,
+} from "../holds.service.js";
 import { setNow } from "../../clock.js";
 
 // Setup
@@ -288,4 +292,19 @@ test("TC-15: a double click gives one hold and the same answer", async () => {
 
   const result = await pool.query("SELECT id FROM holds");
   expect(result.rows.length).toBe(1);
+});
+
+// Ids start at 1, so there is never an event 0.
+test("an event that does not exist is refused", async () => {
+  const rahimId = await createCustomer("rahim@example.com");
+  const seatIds = [await getSeatId("E", 4), await getSeatId("E", 5)];
+
+  await expect(
+    createHold({
+      userId: rahimId,
+      eventId: "0",
+      seatIds,
+      idempotencyKey: "rahim-1",
+    }),
+  ).rejects.toThrow(EventNotFoundError);
 });

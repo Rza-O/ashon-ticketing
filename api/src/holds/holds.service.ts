@@ -33,6 +33,8 @@ export class HoldRefusedError extends Error {
   }
 }
 
+export class EventNotFoundError extends Error {}
+
 export async function createHold(input: CreateHoldInput) {
   const client = await pool.connect();
   try {
@@ -65,6 +67,10 @@ export async function createHold(input: CreateHoldInput) {
     // Collect every problem, so the customer sees them all at once.
     const violations: Violation[] = [];
     const limits = await getEventLimits(client, input.eventId);
+
+    if (!limits) {
+      throw new EventNotFoundError("Event not found");
+    }
 
     if (input.seatIds.length > limits.max_seats_per_booking) {
       violations.push({

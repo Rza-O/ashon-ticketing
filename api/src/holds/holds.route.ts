@@ -1,5 +1,9 @@
 import { Router } from "express";
-import { createHold, HoldRefusedError } from "./holds.service.js";
+import {
+  createHold,
+  EventNotFoundError,
+  HoldRefusedError,
+} from "./holds.service.js";
 
 function isId(value: unknown): boolean {
   return typeof value === "string" && /^\d+$/.test(value);
@@ -43,6 +47,10 @@ holdsRouter.post("/holds", async (req, res) => {
   } catch (error) {
     if (error instanceof HoldRefusedError) {
       res.status(409).json({ violations: error.violations });
+      return;
+    }
+    if (error instanceof EventNotFoundError) {
+      res.status(404).json({ error: error.message });
       return;
     }
     throw error;

@@ -119,7 +119,7 @@ export type EventLimits = {
 export async function getEventLimits(
   client: PoolClient,
   eventId: string,
-): Promise<EventLimits> {
+): Promise<EventLimits | undefined> {
   const result = await client.query<EventLimits>(
     "SELECT hold_minutes, max_seats_per_booking FROM events WHERE id = $1",
     [eventId],
