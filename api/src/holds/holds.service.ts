@@ -73,6 +73,18 @@ export async function createHold(input: CreateHoldInput) {
       });
     }
 
+    const unknownSeatIds = input.seatIds.filter(
+      (seatId) => !chosenSeats.some((seat) => seat.id === seatId),
+    );
+
+    if (unknownSeatIds.length > 0) {
+      violations.push({
+        rule: "SEAT_NOT_FOUND",
+        seatIds: unknownSeatIds,
+        message: "Some of these seats do not exist for this event",
+      });
+    }
+
     if (takenSeats.length > 0) {
       violations.push({
         rule: "SEAT_TAKEN",
