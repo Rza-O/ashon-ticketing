@@ -1,11 +1,25 @@
+// Integration tests: the real createHold on a real PostgreSQL database (ashon_test).
+//
+//   Rahim   a normal hold is saved
+//   TC-05   50 customers want the same seats, one wins
+//   TC-06   two holds in one row never leave a seat alone
+//   TC-07   the same seats in opposite order never deadlock
+
 import { afterAll, beforeEach, expect, test } from "vitest";
 import { pool } from "../../db.js";
 import { createHold, HoldRefusedError } from "../holds.service.js";
 
-beforeEach(async () => {
+// Setup 
+
+// Seats point to holds, so the pointers are cleared before the holds are deleted.
+async function clearHolds(): Promise<void> {
   await pool.query("UPDATE event_seats SET hold_id = NULL");
   await pool.query("DELETE FROM hold_seats");
   await pool.query("DELETE FROM holds");
+}
+
+beforeEach(async () => {
+  await clearHolds();
   await pool.query("DELETE FROM users WHERE role = 'customer'");
 });
 
@@ -18,6 +32,9 @@ test("the test database has all 158 seats", async () => {
   expect(result.rows.length).toBe(158);
 });
 
+// Helpers
+
+// Without this, only one connection is open at first and the requests do not really compete.
 async function openAllConnections(): Promise<void> {
   const clients = await Promise.all(
     Array.from({ length: 10 }, () => pool.connect()),
@@ -40,6 +57,7 @@ async function createCustomer(email: string): Promise<string> {
   return result.rows[0].id;
 }
 
+// Ids differ between databases, so seats are found by row and number.
 async function getSeatId(rowLabel: string, number: number): Promise<string> {
   const result = await pool.query(
     `
@@ -52,6 +70,8 @@ async function getSeatId(rowLabel: string, number: number): Promise<string> {
   );
   return result.rows[0].id;
 }
+
+// One customer
 
 test("Rahim can hold E-4 and E-5", async () => {
   // prepare
@@ -77,7 +97,10 @@ test("Rahim can hold E-4 and E-5", async () => {
   expect(heldSeatIds).toEqual(seatIds);
 });
 
-test("TC-05: 50 customers want C-1 and C-2, only gets tem", async () => {
+// Customers competing for seats
+
+// Without the row lock this gives 10 winners, one per connection.
+test("TC-05: 50 customers want C-1 and C-2, only one gets them", async () => {
   const eventId = await getEventId();
   const seatIds = [await getSeatId("C", 1), await getSeatId("C", 2)];
 
@@ -88,6 +111,7 @@ test("TC-05: 50 customers want C-1 and C-2, only gets tem", async () => {
 
   await openAllConnections();
 
+  // No await inside the map: all 50 start together.
   const results = await Promise.allSettled(
     customerIds.map((customerId) =>
       createHold({
@@ -110,4 +134,59 @@ test("TC-05: 50 customers want C-1 and C-2, only gets tem", async () => {
     expect(loser.reason.violations[0].rule).toBe("SEAT_TAKEN");
     expect(loser.reason.violations[0].seatIds).toEqual(seatIds);
   }
+});
+
+// Two customers click at the same moment, 20 times. One must win, and the other must get
+// a normal refusal, not a crash or a deadlock error.
+async function expectOneWinner(
+  firstSeatIds: string[],
+  secondSeatIds: string[],
+) {
+  const eventId = await getEventId();
+  const rahimId = await createCustomer("rahim@example.com");
+  const karimId = await createCustomer("karim@example.com");
+
+  await openAllConnections();
+
+  for (let i = 1; i <= 20; i++) {
+    await clearHolds();
+
+    const results = await Promise.allSettled([
+      createHold({
+        userId: rahimId,
+        eventId,
+        seatIds: firstSeatIds,
+        idempotencyKey: "rahim",
+      }),
+      createHold({
+        userId: karimId,
+        eventId,
+        seatIds: secondSeatIds,
+        idempotencyKey: "karim",
+      }),
+    ]);
+
+    const winners = results.filter((result) => result.status === "fulfilled");
+    const losers = results.filter((result) => result.status === "rejected");
+
+    expect(winners.length).toBe(1);
+    expect(losers[0]?.reason).toBeInstanceOf(HoldRefusedError);
+  }
+}
+
+// Each hold is fine alone, but together they would leave E-3 alone.
+test("TC-06: E-1, E-2 and E-4, E-5 together never leave E-3 alone", async () => {
+  const firstSeatIds = [await getSeatId("E", 1), await getSeatId("E", 2)];
+  const secondSeatIds = [await getSeatId("E", 4), await getSeatId("E", 5)];
+
+  await expectOneWinner(firstSeatIds, secondSeatIds);
+});
+
+// Both need the same row lock, so neither can hold one lock while waiting for another.
+test("TC-07: the same seats in opposite order never deadlock", async () => {
+  const c1 = await getSeatId("C", 1);
+  const c2 = await getSeatId("C", 2);
+  const c3 = await getSeatId("C", 3);
+
+  await expectOneWinner([c1, c2, c3], [c3, c2, c1]);
 });

@@ -1,3 +1,9 @@
+// Unit tests: the lonely seat rule alone, with plain seat numbers and no database.
+//
+//   TC-02   a choice that leaves a seat alone is refused, a better one is allowed
+//   TC-03   every lonely seat is reported, not only the first
+//   TC-04   a seat that was already alone can be booked
+
 import { expect, test } from "vitest";
 import { findNewLonelySeats } from "../lonely-seat.js";
 
