@@ -3,9 +3,10 @@
 //   Group        8% off the subtotal for 4 or more seats
 //   Coupon       STAGE15: 15% off, with a cap, a minimum and an end date
 //   Choosing     only the bigger of group and coupon counts
+//   Service fee  2.5% after the discount, from 40 to 150 taka
 
 import { expect, test } from "vitest";
-import { getGross, getEarlyBirdDiscount, getGroupDiscount, getCouponDiscount, chooseDiscount } from "../price-booking.js";
+import { getGross, getEarlyBirdDiscount, getGroupDiscount, getCouponDiscount, chooseDiscount, getServiceFee } from "../price-booking.js";
 
 // Gross
 
@@ -117,4 +118,23 @@ test("the group discount wins a tie", () => {
 
 test("no discount when both are zero", () => {
   expect(chooseDiscount(0, 0)).toEqual({ name: "NONE", amount: 0 });
+});
+
+// Service fee
+
+const serviceFee = { percent: 2.5, min: 4000, max: 15000 };
+
+// 2.5% would be 16,815, so the maximum applies.
+test("the service fee is never more than 150 taka", () => {
+  expect(getServiceFee(672600, serviceFee)).toBe(15000);
+});
+
+// The TC-11 amounts: 2.5% is exactly 10,322.4, which rounds down.
+test("the service fee is 2.5%, rounded to a whole poisha", () => {
+  expect(getServiceFee(412896, serviceFee)).toBe(10322);
+});
+
+// One SILVER seat: 2.5% would be 3,188, so the minimum applies.
+test("the service fee is never less than 40 taka", () => {
+  expect(getServiceFee(127500, serviceFee)).toBe(4000);
 });

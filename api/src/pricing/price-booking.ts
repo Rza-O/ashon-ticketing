@@ -26,6 +26,12 @@ export type BookingDiscount = {
   amount: number;
 };
 
+export type ServiceFee = {
+  percent: number;
+  min: number;
+  max: number;
+};
+
 export function getGross(seats: SeatToPrice[]): number {
   let gross = 0;
 
@@ -88,4 +94,17 @@ export function chooseDiscount(
     return { name: "COUPON", amount: couponDiscount };
 
   return { name: "GROUP", amount: groupDiscount };
+}
+
+export function getServiceFee(
+  afterDiscount: number,
+  serviceFee: ServiceFee,
+): number {
+  const fee = Math.round((afterDiscount * serviceFee.percent) / 100);
+
+  if (fee < serviceFee.min) return serviceFee.min;
+
+  if (fee > serviceFee.max) return serviceFee.max;
+
+  return fee;
 }
