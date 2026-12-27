@@ -1,11 +1,16 @@
 import { Router } from "express";
 import { createHold, HoldRefusedError } from "./holds.service.js";
 
+function isId(value: unknown): boolean {
+  return typeof value === "string" && /^\d+$/.test(value);
+}
+
 function isListOfIds(value: unknown): boolean {
   return (
     Array.isArray(value) &&
     value.length > 0 &&
-    value.every((id) => typeof id === "string")
+    value.every(isId) &&
+    new Set(value).size === value.length
   );
 }
 
@@ -20,8 +25,8 @@ holdsRouter.post("/holds", async (req, res) => {
     return;
   }
 
-  if (typeof eventId !== "string" || !isListOfIds(seatIds)) {
-    res.status(400).json({ error: "eventId and seatIds must be text ids" });
+  if (!isId(eventId) || !isListOfIds(seatIds)) {
+    res.status(400).json({ error: "eventId and seatIds must be text ids, with no repeats" });
     return;
   }
 
