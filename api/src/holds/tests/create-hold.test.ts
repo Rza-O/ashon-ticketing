@@ -5,6 +5,8 @@
 //   TC-06   two holds in one row never leave a seat alone
 //   TC-07   the same seats in opposite order never deadlock
 //   TC-14   an expired hold frees its seats without a worker
+//   TC-01   more than 6 seats are refused
+//   TC-15   a double click gives one hold
 
 import { afterAll, beforeEach, expect, test, afterEach } from "vitest";
 import { pool } from "../../db.js";
@@ -240,4 +242,50 @@ test("TC-14: after 8 minutes the seats are free again, with no worker", async ()
     [seatIds],
   );
   expect(result.rows).toEqual([{ hold_id: holdId }, { hold_id: holdId }]);
+});
+
+// Limits and repeated requests
+
+// H-1 to H-7 are free and leave nobody alone, so the limit is the only problem.
+test("TC-01: 7 seats are too many", async () => {
+  const eventId = await getEventId();
+  const rahimId = await createCustomer("rahim@example.com");
+
+  const seatIds: string[] = [];
+  for (let number = 1; number <= 7; number++) {
+    seatIds.push(await getSeatId("H", number));
+  }
+
+  await expect(
+    createHold({
+      userId: rahimId,
+      eventId,
+      seatIds,
+      idempotencyKey: "rahim-1",
+    }),
+  ).rejects.toMatchObject({ violations: [{ rule: "TOO_MANY_SEATS" }] });
+});
+
+// Both clicks carry the same key and run at the same moment.
+test("TC-15: a double click gives one hold and the same answer", async () => {
+  const eventId = await getEventId();
+  const rahimId = await createCustomer("rahim@example.com");
+  const seatIds = [await getSeatId("E", 4), await getSeatId("E", 5)];
+  const click = {
+    userId: rahimId,
+    eventId,
+    seatIds,
+    idempotencyKey: "rahim-1",
+  };
+
+  await openAllConnections();
+  const [firstHoldId, secondHoldId] = await Promise.all([
+    createHold(click),
+    createHold(click),
+  ]);
+
+  expect(secondHoldId).toBe(firstHoldId);
+
+  const result = await pool.query("SELECT id FROM holds");
+  expect(result.rows.length).toBe(1);
 });
