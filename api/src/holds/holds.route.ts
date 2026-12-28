@@ -4,6 +4,7 @@ import {
   EventNotFoundError,
   HoldRefusedError,
 } from "./holds.service.js";
+import { getUserIdByEmail } from "../users/users.repo.js";
 
 function isId(value: unknown): boolean {
   return typeof value === "string" && /^\d+$/.test(value);
@@ -34,7 +35,8 @@ holdsRouter.post("/holds", async (req, res) => {
     return;
   }
 
-  const userId = "4"; //temp
+  // There is no login yet, so every hold belongs to the seeded test customer.
+  const userId = await getUserIdByEmail("customer@example.com");
 
   try {
     const holdId = await createHold({

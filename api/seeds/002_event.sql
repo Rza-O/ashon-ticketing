@@ -57,3 +57,11 @@ FROM
     JOIN seats st ON st.seat_row_id = sr.id
 WHERE
     e.name = 'Dhaka Winter Concert';
+
+INSERT INTO
+    users (email, password_hash, role)
+VALUES (
+        'customer@example.com',
+        'not-set-yet',
+        'customer'
+    );
