@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "vitest run",
+    "answers": "tsx --env-file-if-exists=.env src/answers/print-answers.ts",
     "dev": "tsx watch --env-file=.env src/server.ts"
   },
   "keywords": [],

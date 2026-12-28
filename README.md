@@ -195,7 +195,7 @@ TC-05, TC-06 and TC-07 use parallel connections to a real PostgreSQL. All three 
 **Not built**
 
 - **Part B:** cancelling a paid booking and putting its seats back on sale
-- **Part C:** bookings, payments, webhooks, tickets and the fake gateway. The `bookings` and `booking_seats` tables exist, but no code uses them
+- **Part C:** bookings, payments, webhooks, tickets and the fake gateway. The `bookings` and `booking_seats` tables exist, but no code uses them. The six seed bookings (B1 to B6) are not in the database, but their prices are worked out in [ANSWERS.md](ANSWERS.md)
 - **Part D:** the user interface and live updates
 - **Part E:** login, roles and the limit on creating holds
 - **Part F:** reports, and the command that creates 200,000 bookings
