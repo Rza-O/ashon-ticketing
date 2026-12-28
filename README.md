@@ -199,6 +199,8 @@ TC-05, TC-06 and TC-07 use parallel connections to a real PostgreSQL. All three 
 - **Part D:** the user interface and live updates
 - **Part E:** login, roles and the limit on creating holds
 - **Part F:** reports, and the command that creates 200,000 bookings
+- **Part G:** the code review (`REVIEW.md`)
+- **Documents:** `PERFORMANCE.md`, D5 and the seat map screenshots. In [DECISIONS.md](DECISIONS.md), C3, C4, D3, D4, D6 and D7 are plans, because those parts are not built
 - Redis, the worker and the web app are not in `docker compose up`, because nothing uses them yet
 
 **Known problems in what is built**
